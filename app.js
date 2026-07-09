@@ -205,6 +205,13 @@ const state = loadState();
 let activeAction = "ate";
 let photoDataUrl = "";
 
+function randomId(prefix) {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return `${prefix}-${window.crypto.randomUUID()}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 const els = {
   gestationTitle: qs("#gestationTitle"),
   openProfile: qs("#openProfile"),
@@ -327,12 +334,13 @@ function openRecord(action = "ate") {
   els.foodSelect.value = "";
   renderFoodSuggestions();
   updateSelectedFoodDetails();
-  els.recordDialog.showModal();
+  openDialog(els.recordDialog);
   setTimeout(() => els.foodSearch.focus(), 80);
 }
 
 function syncModeDefaults() {
-  activeAction = qs('input[name="recordMode"]:checked')?.value || "ate";
+  const checkedMode = qs('input[name="recordMode"]:checked');
+  activeAction = checkedMode ? checkedMode.value : "ate";
   const defaults = {
     ate: { reaction: "ok", cooldown: "0", title: "添加记录" },
     crave: { reaction: "wish", cooldown: "0", title: "想吃什么" },
@@ -474,7 +482,7 @@ function foodScores() {
 
 function reasonFor(item) {
   if (item.safety === "blocked") return `安全闸门：孕期不建议尝试。${item.reason}`;
-  if (item.cooldownUntil && item.cooldownUntil > new Date()) return `已封存到 ${item.cooldownUntil.toLocaleDateString("zh-CN")}。${item.latest?.note || item.reason}`;
+  if (item.cooldownUntil && item.cooldownUntil > new Date()) return `已封存到 ${item.cooldownUntil.toLocaleDateString("zh-CN")}。${(item.latest && item.latest.note) || item.reason}`;
   if (!item.latest) return item.reason;
   const text = {
     soothing: "上次吃后舒服一点",
@@ -606,7 +614,7 @@ function renderHistory() {
     const time = new Date(record.occurredAt || record.createdAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
     const div = document.createElement("div");
     div.className = "history-item";
-    div.innerHTML = `<strong>${item?.name || "已删除食物"}</strong><p>${time} · ${modeLabel(record.action)} · ${record.portion} · ${reactionLabel(record.reaction)}${record.note ? ` · ${record.note}` : ""}</p>`;
+    div.innerHTML = `<strong>${(item && item.name) || "已删除食物"}</strong><p>${time} · ${modeLabel(record.action)} · ${record.portion} · ${reactionLabel(record.reaction)}${record.note ? ` · ${record.note}` : ""}</p>`;
     els.historyList.appendChild(div);
   });
 }
@@ -646,7 +654,7 @@ els.openAddRecord.addEventListener("click", () => openRecord("ate"));
 els.openFoodLibrary.addEventListener("click", () => {
   renderFoodLibrary();
   resetFoodEditor();
-  els.foodLibraryDialog.showModal();
+  openDialog(els.foodLibraryDialog);
 });
 
 qsa('input[name="recordMode"]').forEach(input => input.addEventListener("change", syncModeDefaults));
@@ -660,14 +668,17 @@ els.foodSuggestions.addEventListener("click", event => {
   if (button) selectFood(button.dataset.foodId);
 });
 els.addFoodFromRecord.addEventListener("click", () => {
-  els.recordDialog.close();
+  closeDialog(els.recordDialog);
   renderFoodLibrary();
   resetFoodEditor();
-  els.foodLibraryDialog.showModal();
+  openDialog(els.foodLibraryDialog);
 });
 
 document.querySelectorAll("[data-close-dialog]").forEach(button => {
-  button.addEventListener("click", () => qs(`#${button.dataset.closeDialog}`)?.close());
+  button.addEventListener("click", () => {
+    const dialog = qs(`#${button.dataset.closeDialog}`);
+    if (dialog) closeDialog(dialog);
+  });
 });
 
 els.recordForm.addEventListener("submit", event => {
@@ -676,7 +687,7 @@ els.recordForm.addEventListener("submit", event => {
   if (!item) return;
   const safety = safetyCheck(item);
   state.records.push({
-    id: crypto.randomUUID(),
+    id: randomId("record"),
     action: activeAction,
     foodId: item.id,
     foodSnapshot: item,
@@ -693,7 +704,7 @@ els.recordForm.addEventListener("submit", event => {
   photoDataUrl = "";
   els.photoPreview.hidden = true;
   saveState();
-  els.recordDialog.close();
+  closeDialog(els.recordDialog);
   render();
 });
 
@@ -702,7 +713,7 @@ els.foodForm.addEventListener("submit", event => {
   const name = els.libFoodName.value.trim();
   if (!name) return;
   const item = food(
-    els.editingFoodId.value || `user-${crypto.randomUUID()}`,
+    els.editingFoodId.value || randomId("user"),
     name,
     "user",
     els.libSafety.value,
@@ -741,7 +752,7 @@ els.openStatus.addEventListener("click", () => {
   els.vomitCountInput.value = s.vomitCount;
   els.hoursSinceFoodInput.value = s.hoursSinceFood;
   syncRangeOutputs();
-  els.statusDialog.showModal();
+  openDialog(els.statusDialog);
 });
 
 function syncRangeOutputs() {
@@ -763,7 +774,7 @@ els.statusForm.addEventListener("submit", event => {
     updatedAt: new Date().toISOString()
   };
   saveState();
-  els.statusDialog.close();
+  closeDialog(els.statusDialog);
   render();
 });
 
@@ -771,7 +782,7 @@ els.openProfile.addEventListener("click", () => {
   els.lmpInput.value = state.profile.lmp;
   els.manualWeekInput.value = state.profile.manualWeek;
   els.medicalNotesInput.value = state.profile.medicalNotes;
-  els.profileDialog.showModal();
+  openDialog(els.profileDialog);
 });
 
 els.profileForm.addEventListener("submit", event => {
@@ -782,12 +793,12 @@ els.profileForm.addEventListener("submit", event => {
     medicalNotes: els.medicalNotesInput.value.trim()
   };
   saveState();
-  els.profileDialog.close();
+  closeDialog(els.profileDialog);
   render();
 });
 
 els.photoInput.addEventListener("change", event => {
-  const file = event.target.files?.[0];
+  const file = event.target.files && event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = () => {
@@ -822,12 +833,32 @@ els.clearLocalData.addEventListener("click", () => {
   Object.assign(state, loadState());
   photoDataUrl = "";
   els.photoPreview.hidden = true;
-  els.profileDialog.close();
+  closeDialog(els.profileDialog);
   render();
 });
 
 function qsa(selector) {
   return [...document.querySelectorAll(selector)];
+}
+
+function openDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.showModal === "function") {
+    dialog.showModal();
+  } else {
+    dialog.setAttribute("open", "");
+    document.body.classList.add("modal-open");
+  }
+}
+
+function closeDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.close === "function") {
+    dialog.close();
+  } else {
+    dialog.removeAttribute("open");
+    document.body.classList.remove("modal-open");
+  }
 }
 
 if ("serviceWorker" in navigator) {
