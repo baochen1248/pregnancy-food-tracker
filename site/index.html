@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f7faf7">
+    <title>孕吐饮食记录</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="styles.css?v=10">
+  </head>
+  <body>
+    <main class="app-shell">
+      <section class="topbar">
+        <div>
+          <p class="eyebrow">今天</p>
+          <h1 id="gestationTitle">孕周待设置</h1>
+        </div>
+        <button class="icon-button" id="openProfile" aria-label="设置孕周">⚙</button>
+      </section>
+
+      <section class="status-panel">
+        <div class="status-header">
+          <div>
+            <p class="eyebrow">当前状态</p>
+            <strong id="currentStateText">先记录一下现在的感觉</strong>
+          </div>
+          <button class="plain-button" id="openStatus">更新</button>
+        </div>
+        <div class="meters">
+          <label>
+            恶心
+            <span id="nauseaValue">-</span>
+          </label>
+          <label>
+            空腹
+            <span id="hungerValue">-</span>
+          </label>
+          <label>
+            饮水
+            <span id="hydrationValue">-</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="alert-panel" id="alertPanel" hidden>
+        <strong>需要留意</strong>
+        <p id="alertText"></p>
+      </section>
+
+      <section class="quick-actions" aria-label="主要操作">
+        <button id="openAddRecord">添加记录</button>
+        <button id="openFoodLibrary" class="secondary-action">食物库</button>
+      </section>
+
+      <section class="photo-panel">
+        <div>
+          <p class="eyebrow">拍照记录</p>
+          <h2>拍一张，确认后入库</h2>
+          <p>第一版先做“图片 + 人确认”，避免识别不准直接影响安全判断。</p>
+        </div>
+        <label class="photo-button">
+          拍照/上传
+          <input id="photoInput" type="file" accept="image/*" capture="environment">
+        </label>
+        <img id="photoPreview" alt="餐食照片预览" hidden>
+      </section>
+
+      <section class="lists-grid">
+        <article class="food-list">
+          <div class="list-title">
+            <span class="dot good"></span>
+            <h2>现在可以试</h2>
+          </div>
+          <div id="tryNowList" class="food-stack"></div>
+        </article>
+
+        <article class="food-list">
+          <div class="list-title">
+            <span class="dot maybe"></span>
+            <h2>条件可试</h2>
+          </div>
+          <div id="conditionalList" class="food-stack"></div>
+        </article>
+
+        <article class="food-list">
+          <div class="list-title">
+            <span class="dot avoid"></span>
+            <h2>今天先别碰</h2>
+          </div>
+          <div id="avoidList" class="food-stack"></div>
+        </article>
+      </section>
+
+      <section class="history-panel">
+        <div class="section-header">
+          <h2>最近记录</h2>
+          <button class="plain-button" id="exportData">导出</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <footer class="site-footer">
+        <a href="privacy.html">隐私说明</a>
+      </footer>
+    </main>
+
+    <dialog id="recordDialog">
+      <form method="dialog" class="dialog-card" id="recordForm">
+        <div class="dialog-header">
+          <h2 id="dialogTitle">记录</h2>
+          <button type="button" class="icon-button" aria-label="关闭" data-close-dialog="recordDialog">×</button>
+        </div>
+
+        <fieldset class="mode-picker">
+          <legend>记录类型</legend>
+          <label><input type="radio" name="recordMode" value="ate" checked>记录饮食</label>
+          <label><input type="radio" name="recordMode" value="crave">想吃</label>
+          <label><input type="radio" name="recordMode" value="aversion">避免</label>
+        </fieldset>
+
+        <label class="field">
+          搜索食物库
+          <input id="foodSearch" autocomplete="off" placeholder="输入食物、食材、口味，例如：面、番茄、酸、鸡蛋" required>
+          <input id="foodSelect" type="hidden" required>
+        </label>
+        <div class="suggestion-list" id="foodSuggestions"></div>
+        <button type="button" class="plain-button" id="addFoodFromRecord">食物不在库里，先添加</button>
+
+        <div class="food-detail-box" id="selectedFoodDetails"></div>
+
+        <label class="field">
+          进食/发生时间
+          <input id="occurredAtInput" type="datetime-local">
+        </label>
+
+        <div class="field-row">
+          <label class="field">
+            分量
+            <select id="portion">
+              <option>一口</option>
+              <option>几口</option>
+              <option>小半份</option>
+              <option>半份</option>
+              <option>一份</option>
+              <option>没吃，只是想到/闻到</option>
+            </select>
+          </label>
+          <label class="field">
+            接受度
+            <select id="reaction">
+              <option value="soothing">舒服一点</option>
+              <option value="ok">能接受</option>
+              <option value="barely">勉强</option>
+              <option value="worse">更恶心</option>
+              <option value="vomited">吐了</option>
+              <option value="blocked">想到/闻到就不行</option>
+              <option value="wish">很想尝试</option>
+            </select>
+          </label>
+          <label class="field">
+            冷却
+            <select id="cooldown">
+              <option value="0">不用</option>
+              <option value="1">今天先别碰</option>
+              <option value="3">封存 3 天</option>
+              <option value="7">封存 7 天</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          备注/修正
+          <textarea id="note" rows="3" placeholder="例如：其实没放鸡蛋；只喝了两口汤；闻到油烟就不行"></textarea>
+        </label>
+
+        <div class="safety-box" id="safetyBox"></div>
+
+        <menu class="dialog-actions">
+          <button type="button" class="plain-button" data-close-dialog="recordDialog">取消</button>
+          <button id="saveRecord" value="default" class="primary-button">保存</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="foodLibraryDialog">
+      <form method="dialog" class="dialog-card" id="foodForm">
+        <div class="dialog-header">
+          <h2>食物库</h2>
+          <button type="button" class="icon-button" aria-label="关闭" data-close-dialog="foodLibraryDialog">×</button>
+        </div>
+
+        <div class="library-list" id="foodLibraryList"></div>
+
+        <section class="library-editor">
+          <h2 id="foodEditorTitle">添加自定义食物</h2>
+          <input id="editingFoodId" type="hidden">
+          <label class="field">食物名称 <input id="libFoodName" placeholder="例如：番茄清汤面"></label>
+          <label class="field">主要食材 <input id="libIngredients" placeholder="例如：面条、番茄、少量盐"></label>
+          <div class="field-row">
+            <label class="field">做法 <input id="libMethod" placeholder="蒸/煮/粥/清炒"></label>
+            <label class="field">冷热 <input id="libTemperature" placeholder="冷/常温/温热/热"></label>
+          </div>
+          <label class="field">味道/气味/口感 <input id="libFlavors" placeholder="低气味、酸、咸、软、干"></label>
+          <label class="field">
+            安全等级
+            <select id="libSafety">
+              <option value="safe">通常安全</option>
+              <option value="conditional">条件可试</option>
+              <option value="avoid">容易触发</option>
+              <option value="blocked">孕期不建议</option>
+            </select>
+          </label>
+          <label class="field">备注 <textarea id="libReason" rows="2" placeholder="例如：少油，必须全熟，先小口试"></textarea></label>
+          <menu class="dialog-actions">
+            <button type="button" class="plain-button" id="resetFoodEditor">清空</button>
+            <button id="saveFood" value="default" class="primary-button">保存到食物库</button>
+          </menu>
+        </section>
+      </form>
+    </dialog>
+
+    <dialog id="statusDialog">
+      <form method="dialog" class="dialog-card" id="statusForm">
+        <div class="dialog-header">
+          <h2>更新状态</h2>
+          <button type="button" class="icon-button" aria-label="关闭" data-close-dialog="statusDialog">×</button>
+        </div>
+        <label class="range-field">恶心 <output id="nauseaOut">5</output><input id="nauseaInput" type="range" min="0" max="10" value="5"></label>
+        <label class="range-field">空腹 <output id="hungerOut">5</output><input id="hungerInput" type="range" min="0" max="10" value="5"></label>
+        <label class="range-field">饮水困难 <output id="hydrationOut">3</output><input id="hydrationInput" type="range" min="0" max="10" value="3"></label>
+        <label class="field">今天吐了几次 <input id="vomitCountInput" type="number" min="0" max="30" value="0"></label>
+        <label class="field">距离上次进食约几小时 <input id="hoursSinceFoodInput" type="number" min="0" max="24" step="0.5" value="2"></label>
+        <menu class="dialog-actions">
+          <button type="button" class="plain-button" data-close-dialog="statusDialog">取消</button>
+          <button id="saveStatus" value="default" class="primary-button">保存</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <dialog id="profileDialog">
+      <form method="dialog" class="dialog-card" id="profileForm">
+        <div class="dialog-header">
+          <h2>孕期信息</h2>
+          <button type="button" class="icon-button" aria-label="关闭" data-close-dialog="profileDialog">×</button>
+        </div>
+        <label class="field">
+          末次月经日期
+          <input id="lmpInput" type="date">
+        </label>
+        <label class="field">
+          医生确认孕周
+          <input id="manualWeekInput" type="text" placeholder="例如：7+3，可留空">
+        </label>
+        <label class="field">
+          特殊医嘱/过敏
+          <textarea id="medicalNotesInput" rows="3" placeholder="例如：妊娠糖尿病风险、贫血、甲状腺、坚果过敏"></textarea>
+        </label>
+        <button id="clearLocalData" type="button" class="danger-button">清空本机记录</button>
+        <p class="fineprint">本工具只做记录和安全提醒，不能替代医生诊疗。严重呕吐、脱水、体重下降或无法进食饮水时，请联系医生。</p>
+        <details class="tips-box">
+          <summary>孕期不建议尝试的食材</summary>
+          <div id="blockedTips"></div>
+        </details>
+        <menu class="dialog-actions">
+          <button type="button" class="plain-button" data-close-dialog="profileDialog">取消</button>
+          <button id="saveProfile" value="default" class="primary-button">保存</button>
+        </menu>
+      </form>
+    </dialog>
+
+    <script src="app.js?v=10"></script>
+  </body>
+</html>

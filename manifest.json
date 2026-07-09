@@ -1,0 +1,9 @@
+{
+  "name": "孕吐饮食记录",
+  "short_name": "饮食记录",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f7faf7",
+  "theme_color": "#f7faf7",
+  "icons": []
+}
